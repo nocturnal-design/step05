@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>STEP 0.5</title>
+<meta name="claude:search" content="A phone-friendly medical word puzzle in the style of daily diagnosis guessing games. Read seven short clinical vignettes, type each answer, and every solved case drops two letters into a hidden message at the top, followed by a bonus final question that fills a third row. Deep wine background, white and coral letter tiles and five heart lives per case.">
+<meta name="theme-color" content="#2a0a18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#2a0a18;--card:#3b1125;--deep:#1f0610;--line:#6e2c4b;--ink:#fff4f6;--mute:#e7b6c6;--blush:#ffd3de;--coral:#ff4d6d;--coral2:#c42a50}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+.go{min-height:52px;border:0;border-radius:14px;background:var(--coral);color:#fff;font-weight:800;padding:0 18px;box-shadow:0 3px 0 var(--coral2)}
+.go:active{transform:translateY(2px);box-shadow:0 1px 0 var(--coral2)}
+.wide{display:block;width:100%;margin-top:16px;font-size:17px}
+.link{background:none;border:0;color:var(--blush);font-weight:600;font-size:15px;min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+.go:focus-visible,.link:focus-visible,summary:focus-visible{outline:3px solid var(--blush);outline-offset:3px}
+.card{background:var(--card);border-radius:22px;padding:18px 14px 20px;margin-bottom:32px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.msg{min-height:26px;margin:12px 4px 6px;font-weight:600;color:var(--blush)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:max(14px,env(safe-area-inset-top))}
+.brand{font-weight:800;font-size:24px;line-height:1;letter-spacing:.01em}
+.dots{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.dots li{width:12px;height:12px;border-radius:50%;border:2px solid var(--line)}
+.dots li.done{background:var(--coral);border-color:var(--coral)}
+.dots li.now{border-color:var(--blush);box-shadow:0 0 0 3px rgba(255,211,222,.15)}
+</style>
+<header class="wrap top">
+  <div class="brand">STEP 0.5</div>
+  <ol class="dots" id="dots" aria-label="Case progress"></ol>
+</header>
+
+<style>
+.board{padding-block:18px 22px;text-align:center}
+.lbl{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:600}
+.brow{--b:min(44px,calc((100vw - 104px) / 8));display:flex;justify-content:center;gap:calc(var(--b) * .42);margin-bottom:8px}
+.big .brow{--b:min(54px,calc((100vw - 96px) / 8))}
+.bw{display:flex;gap:5px}
+.slot{width:var(--b);height:calc(var(--b) * 1.12);border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;font-weight:800;font-size:calc(var(--b) * .56);line-height:1;color:#fff}
+.slot.on{border:0;background:var(--coral);box-shadow:0 3px 0 var(--coral2)}
+.pop{animation:pop .6s ease both}
+@keyframes pop{40%{transform:translateY(-9px) scale(1.1)}}
+.flip{animation:flip .42s ease both}
+@keyframes flip{50%{transform:rotateX(90deg)}}
+.fly{position:fixed;z-index:9;display:grid;place-items:center;background:var(--coral);color:#fff;border-radius:8px;font-weight:800;line-height:1;pointer-events:none;transition:transform .7s cubic-bezier(.45,-.35,.3,1.2),width .7s,height .7s,font-size .7s,border-radius .7s}
+.fly span{display:inline-block}
+</style>
+<section class="wrap board" id="board" aria-label="Hidden message">
+  <p class="lbl">Final diagnosis</p>
+  <div class="brow" id="ra"></div>
+  <div class="brow" id="rb"></div>
+  <div class="brow" id="rc"></div>
+</section>
+
+<style>
+.intro h1{font:italic 700 34px/1.05 Fraunces,Georgia,serif;margin:6px 4px 12px}
+.intro p{margin:0 4px 16px;font-size:17px}
+.tag{display:inline-block;background:var(--deep);color:var(--blush);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.rules{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.rules li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;align-items:start;background:var(--deep);border-radius:14px;padding:12px 14px}
+.rules svg{width:22px;height:22px;margin-top:1px;fill:none;stroke:var(--coral);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.rules svg.f{fill:var(--coral);stroke:none}
+</style>
+<section class="wrap" id="intro">
+  <div class="card intro">
+    <h1>Seven cases. One hidden diagnosis.</h1>
+    <p>Every case you solve drops two letters into the board above. Solve all seven to read the final diagnosis.</p>
+    <ul class="rules">
+      <li><svg class="f" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span>Five hearts per case. A miss costs one and reveals a letter.</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg><span>Small typos and standard abbreviations count.</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg><span>Progress saves as you go, so you can stop and pick it up later.</span></li>
+    </ul>
+    <button class="go wide" id="start" type="button">Start rounds</button>
+  </div>
+</section>
+
+<style>
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:600;padding-inline:4px}
+.stem{font-size:17px;margin:14px 4px 10px}
+.q{font-weight:800;margin:0 4px 18px;font-size:17px}
+.q.big{font-size:min(9vw,46px);line-height:1.05;text-align:center;margin:26px 0 26px;color:var(--blush);white-space:nowrap}
+.ans{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 16px;margin:6px 0 16px;perspective:600px}
+.w{display:flex;gap:var(--g,4px)}
+.t{width:var(--t,30px);height:calc(var(--t,30px) * 1.34);border-radius:6px;background:rgba(255,255,255,.07);border-bottom:2px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:max(13px,calc(var(--t,30px) * .7));line-height:1}
+.t.pre{color:var(--mute)}
+.t.rev{color:var(--blush);background:rgba(255,211,222,.14)}
+.t.on{background:var(--ink);color:var(--bg);border-color:transparent}
+.t.key{background:var(--coral);color:#fff}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin:0 2px 8px}
+.hearts{display:flex;gap:4px;padding-left:2px}
+.hearts svg{width:22px;height:22px;fill:var(--coral)}
+.hearts svg.lost{fill:none;stroke:var(--line);stroke-width:2}
+.hint{margin:0 4px 12px;padding:10px 12px;border-radius:12px;background:var(--deep);color:var(--blush);font-size:15px}
+form{display:flex;gap:8px}
+input{flex:1;font:inherit;font-size:17px;height:52px;border-radius:14px;border:2px solid var(--line);background:var(--deep);color:var(--ink);padding:0 14px;outline:none}
+input::placeholder{color:var(--mute);opacity:.7}
+input:focus{border-color:var(--coral)}
+.tries{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0 4px}
+.tries li{font-size:14px;padding:5px 11px;border-radius:999px;background:var(--deep);color:var(--mute)}
+.tries li s{text-decoration-thickness:1.5px}
+.tries li.part{color:var(--blush);box-shadow:inset 0 0 0 1.5px var(--line)}
+.shake{animation:shake .36s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.dx{font:italic 700 30px/1.08 Fraunces,Georgia,serif;margin:12px 4px 14px;text-align:center}
+.dx.pend{visibility:hidden}
+.re{margin:16px 4px 0;color:var(--mute);font-size:15px}
+.re summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--blush)}
+.re p{margin:4px 0 10px}
+.sub{text-align:center;color:var(--mute);margin:-4px 4px 16px;font-size:17px}
+.sum{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.sum li{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--deep);border-radius:12px;padding:10px 12px;font-weight:600}
+.sum em{font-style:normal;color:var(--mute);font-size:14px;font-weight:400;text-align:right}
+.sq{width:14px;height:14px;border-radius:4px}
+.g4{background:var(--coral)}.g3{background:var(--blush)}.g2{background:#b9708c}.g1{box-shadow:inset 0 0 0 2px var(--line)}
+.again{text-align:center;margin-top:6px}
+.confirm{background:var(--deep);border-radius:14px;padding:14px;margin-top:8px;text-align:center}
+.confirm p{margin:0 0 10px}
+.confirm div{display:flex;justify-content:center;gap:12px;align-items:center}
+#stxt{width:100%;min-height:96px;margin-top:10px;font:15px/1.5 inherit;background:var(--deep);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px}
+.conf{position:fixed;top:-30px;width:22px;height:22px;z-index:8;pointer-events:none;animation:fall linear forwards}
+.conf svg{width:100%;height:100%;fill:var(--c,var(--coral))}
+@keyframes fall{from{transform:translate(0,0) scale(var(--s))}to{transform:translate(var(--x),110vh) rotate(var(--r)) scale(var(--s))}}
+</style>
+<main class="wrap" id="play" hidden></main>
+
+<script>
+{
+const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>';
+
+/* n = slot in the hidden message (1-7). k = 1-based letter positions: k[0] goes to "I LOVE YA", k[1] to "UR MY FAV". */
+const C=[
+ {n:7,to:[[5,'b7'],[13,'b8'],[6,'a7']],tag:'Cardiology',a:'Atrioventricular node',
+  s:'A 68-year-old man taking verapamil undergoes electrocardiography, which demonstrates a prolonged PR interval. The medication slows conduction through a structure that allows sufficient time for ventricular filling.',
+  q:'Which cardiac structure is affected?',ok:['avnode','avn'],inc:['atrioventricularnode','avnode']},
+ {n:6,k:[3,14],tag:'Biochemistry',a:'Glycogen synthase',
+  s:'Following a carbohydrate-rich meal, insulin promotes the activation of an enzyme responsible for forming α-1,4-glycosidic bonds during glycogen synthesis.',
+  q:'Which enzyme is activated?',ok:['glycogensynthetase']},
+ {n:3,k:[1,6],tag:'Musculoskeletal',a:'Osteomalacia',
+  s:'A 56-year-old woman presents with diffuse bone pain, proximal muscle weakness, and difficulty climbing stairs. Labs reveal decreased 25-hydroxyvitamin D and elevated alkaline phosphatase.',
+  q:'What is the most likely diagnosis?',ok:[],h:'Taught in lecture on MSRD day.'},
+ {n:4,k:[1,8],tag:'Gastrointestinal',a:'Vagotomy',
+  s:'A patient with refractory PUD undergoes a surgical procedure that decreases gastric acid secretion by interrupting parasympathetic innervation of the stomach.',
+  q:'What is this procedure called?',ok:[],inc:['vagotomy']},
+ {n:5,k:[1,9],tag:'Cardiology',a:'Ejection fraction',
+  s:'A 65-year-old man with a history of myocardial infarction presents with orthopnea, bilateral lower extremity edema, and dyspnea. Echo reveals an EDV of 150 mL and an SV of 45 mL.',
+  q:'Which cardiac parameter is calculated using these two measurements?',ok:['ef','lvef','leftventricularejectionfraction']},
+ {n:2,k:[2,9],tag:'Neurology',a:'Alzheimer disease',pre:[9,10,11,12,13,14,15],
+  s:'A 73-year-old woman presents with worsening short-term memory loss and difficulty performing daily activities. MRI reveals hippocampal atrophy and histology shows extracellular amyloid-beta plaques and hyperphosphorylated tau proteins.',
+  q:'What is the most likely diagnosis?',ok:['alzheimers','alzheimer','ad'],inc:['alzheimer']},
+ {n:1,k:[1,8],tag:'Rheumatology',a:'IgA vasculitis',pre:[11,12],
+  s:'A 7-year-old boy presents with abdominal pain, bilateral ankle pain, and a palpable purpuric rash over his buttocks and lower extremities. He had a URI two weeks ago, and urinalysis has microscopic hematuria.',
+  q:'What is the most likely diagnosis?',ok:['hsp','henochschonleinpurpura','henochschoenleinpurpura'],inc:['igavasculitis','henochschonlein','henochschoenlein']},
+ {bonus:true,tag:'Bonus',a:'Sabreen syndrome',pre:[7,8,9,10,11,12,13,14],s:'',q:'WOOHOOOOO!!!',ok:['sabreen'],to:[1,2,3,4,5,6,7].map(i=>[i,'c'+i])}
+];
+/* to = [letter position, board slot]. Cases 1-7: first key letter spells I LOVE YOU (AV node gives the O and the U),
+   second spells UR MY FAV. When the last question opens, the I LOVE YOU row flips into the code word B EYBL ADE. */
+const CODE='BEYBLADE';
+C.forEach(c=>{if(!c.to)c.to=[[c.k[0],'b'+c.n],[c.k[1],'a'+c.n]]});
+const NC=C.filter(c=>!c.bonus).length;
+const ROW_A=[2,2,3], ROW_B=[1,4,3], ROW_C=[7]; /* word lengths of UR MY FAV, I LOVE YOU, and the bonus name */
+const KEY='final-dx-v1', MAXH=5;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+const esc=s=>String(s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const letters=c=>c.a.replace(/ /g,'');
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const flat=s=>norm(s).replace(/[^a-z]/g,'');
+const toks=s=>norm(s).split(/[^a-z]+/).filter(Boolean);
+function lev(a,b){const d=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+
+/* Order in which letters get revealed: first letter of each word, then a fixed shuffle. */
+const ORDER=C.map((c,ci)=>{const pre=new Set(c.pre||[]),starts=[];let i=0;c.a.split(' ').forEach(w=>{starts.push(i);i+=w.length});
+ const rest=[...Array(letters(c).length).keys()].filter(x=>!starts.includes(x)&&!pre.has(x));
+ let seed=ci*97+13;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let j=rest.length-1;j>0;j--){const r=Math.floor(rnd()*(j+1));[rest[j],rest[r]]=[rest[r],rest[j]]}
+ return [...starts.filter(x=>!pre.has(x)),...rest]});
+
+function judge(c,g){
+ const f=flat(g),list=[flat(c.a),...c.ok];
+ if(list.includes(f)||(c.inc||[]).some(x=>f.includes(x)))return 'yes';
+ for(const v of list)if(v.length>=7&&lev(f,v)<=(v.length>=12?2:1))return 'typo';
+ const at=toks(c.a).filter(x=>x!=='disease'&&x!=='syndrome');
+ return toks(g).some(t=>at.some(x=>t===x||(x.length>=6&&t.length>=5&&lev(t,x)<=1)))?'part':'no';
+}
+
+let S,busy=false;
+const fresh=()=>({v:1,go:false,fin:false,code:false,cur:0,c:C.map(()=>({g:[],r:[],lost:0,done:false,out:false}))});
+const valid=d=>d&&d.v===1&&Array.isArray(d.c)&&d.c.length===C.length?d:null;
+function load(){try{return valid(JSON.parse(localStorage.getItem(KEY)))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ---------- board ---------- */
+function buildRow(id,lens,p){let n=0;$(id).innerHTML=lens.map(L=>'<div class="bw">'+Array.from({length:L},()=>`<div class="slot" id="${p}${++n}"></div>`).join('')+'</div>').join('')}
+function slotFor(ci){const c=C[ci],L=letters(c).toUpperCase();return c.to.map(([p,id,ch])=>[$(id),ch||L[p-1],L[p-1]])}
+function fill(el,ch,anim){el.textContent=ch;el.classList.add('on');if(anim){el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip')}}
+function paintBoard(){document.querySelectorAll('.slot').forEach(s=>{s.textContent='';s.classList.remove('on')});
+ S.c.forEach((st,ci)=>{if(st.done)slotFor(ci).forEach(([el,ch])=>fill(el,ch,false))});
+ if(S.code)[...CODE].forEach((ch,i)=>{$('b'+(i+1)).textContent=ch})}
+/* I LOVE YOU flips, letter by letter, into B EYBL ADE */
+async function codeSwitch(){S.code=true;save();await wait(650);
+ [...CODE].forEach((ch,i)=>{const el=$('b'+(i+1));setTimeout(()=>{el.classList.remove('flip');void el.offsetWidth;el.classList.add('flip');setTimeout(()=>{el.textContent=ch},RM?0:210)},RM?0:i*110)})}
+function drawDots(){const all=S.c.every(x=>x.done);$('dots').innerHTML=S.c.map((st,i)=>`<li class="${st.done?'done':''}${S.go&&!all&&i===S.cur?' now':''}"></li>`).join('')}
+
+/* ---------- case view ---------- */
+function tilesHTML(ci,full){const c=C[ci],st=S.c[ci],L=letters(c).toUpperCase(),pre=new Set(c.pre||[]),rv=new Set(st.r),key=new Set(c.to.map(x=>x[0]-1));let i=0;
+ return c.a.split(' ').map(w=>'<div class="w">'+[...w].map(()=>{const j=i++;let cls='t',show=true;
+  if(full)cls+=' on'+(key.has(j)?' key':'');else if(pre.has(j))cls+=' pre';else if(rv.has(j))cls+=' rev';else show=false;
+  return `<div class="${cls}" data-i="${j}">${show?L[j]:''}</div>`}).join('')+'</div>').join('')}
+function sizeAns(){const el=$('ans');if(!el)return;const c=C[+el.dataset.ci],Lmax=Math.max(...c.a.split(' ').map(w=>w.length)),g=Lmax>12?2:4;
+ const t=Math.min(34,Math.floor((el.clientWidth-(Lmax-1)*g)/Lmax));el.style.setProperty('--t',t+'px');el.style.setProperty('--g',g+'px')}
+function drawHearts(ci){const st=S.c[ci];$('hearts').innerHTML=Array.from({length:MAXH},(_,i)=>HEART.replace('<svg',`<svg class="${i<MAXH-st.lost?'':'lost'}"`)).join('');$('hearts').setAttribute('aria-label',`${MAXH-st.lost} of ${MAXH} hearts left`)}
+function drawTries(ci){$('tries').innerHTML=S.c[ci].g.slice().reverse().map(x=>x.p?`<li class="part">${esc(x.t)} · one word right</li>`:`<li><s>${esc(x.t)}</s></li>`).join('')}
+function say(t){const m=$('msg');if(m)m.textContent=t}
+function shake(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
+
+const label=ci=>C[ci].bonus?'Final question':`Case ${ci+1} of ${NC}`;
+function caseView(ci){const c=C[ci];
+ $('play').innerHTML=`<article class="card" id="card">
+  <div class="meta"><span class="tag">${c.tag}</span><span>${label(ci)}</span></div>
+  ${c.s?`<p class="stem">${c.s}</p>`:''}
+  <p class="q${c.bonus?' big':''}">${c.q}</p>
+  <div class="ans" id="ans" data-ci="${ci}" aria-label="Answer, ${letters(c).length} letters">${tilesHTML(ci,false)}</div>
+  <div class="tools"><div class="hearts" id="hearts" role="img"></div><div>${c.h?'<button class="link" id="hb" type="button">Hint</button>':''}<button class="link" id="rv" type="button">Reveal a letter</button></div></div>
+  ${c.h?`<p class="hint" id="hint" hidden>${c.h}</p>`:''}
+  <form id="f" autocomplete="off"><input id="guess" type="text" placeholder="Your answer" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="Your answer"><button class="go" type="submit">Submit</button></form>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <ul class="tries" id="tries"></ul>
+ </article>`;
+ sizeAns();drawHearts(ci);drawTries(ci)}
+
+function solvedView(ci,anim){const c=C[ci],st=S.c[ci],nx=nextIdx();
+ $('play').innerHTML=`<article class="card" id="card">
+  <div class="meta"><span class="tag">${c.tag}</span><span>${label(ci)}</span></div>
+  <h2 class="dx${anim?' pend':''}" id="dx">${c.a}</h2>
+  <div class="ans" id="ans" data-ci="${ci}">${tilesHTML(ci,!anim)}</div>
+  <p class="msg" id="msg" aria-live="polite">${anim?'':doneText(ci,false)}</p>
+  <button class="go wide" id="next" type="button"${anim?' hidden':''}>${nx<0?'See the final diagnosis':'Next case'}</button>
+  ${c.s?`<details class="re"><summary>Read the case again</summary><p>${c.s}</p><p><b>${c.q}</b></p></details>`:''}
+ </article>`;
+ sizeAns()}
+function doneText(ci,typo){const st=S.c[ci],c=C[ci];
+ if(c.bonus)return st.out?`Code blue. The answer was ${c.a}.`:`${typo?'Close enough. ':''}Seven letters recovered.`;
+ const ls=slotFor(ci).map(x=>x[1]),list=ls.slice(0,-1).join(', ')+' and '+ls[ls.length-1],num=ls.length===2?'Two':'Three';
+ return st.out?`Code blue. The answer was ${c.a}, and its letters still count: ${list}.`:`${typo?'Close enough. ':''}${num} letters recovered: ${list}.`}
+/* the seven cases first (from wherever she is), then the bonus question last */
+function nextIdx(){for(let j=1;j<=NC;j++){const i=(S.cur+j)%NC;if(!S.c[i].done)return i}const b=C.findIndex(c=>c.bonus);return b>=0&&!S.c[b].done?b:-1}
+
+async function solve(ci,typo){busy=true;
+ if(document.activeElement)document.activeElement.blur();
+ save();solvedView(ci,true);drawDots();
+ window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
+ await wait(450);
+ const c=C[ci],L=letters(c).toUpperCase(),key=new Set(c.to.map(x=>x[0]-1));
+ const tiles=[...$('ans').querySelectorAll('.t')];
+ tiles.forEach((t,i)=>setTimeout(()=>{t.classList.add('flip');setTimeout(()=>{const j=+t.dataset.i;t.textContent=L[j];t.className='t on flip'+(key.has(j)?' key':'')},RM?0:200)},RM?0:i*45));
+ await wait(tiles.length*45+450);
+ $('dx').classList.remove('pend');
+ await wait(250);
+ const keyTiles=c.to.map(([p])=>$('ans').querySelector(`[data-i="${p-1}"]`));
+ const targets=slotFor(ci),gap=targets.length>2?120:160;
+ await Promise.all(targets.map(([el,ch,src],i)=>wait(i*gap).then(()=>fly(keyTiles[i],el,ch,src))));
+ say(doneText(ci,typo));
+ $('next').hidden=false;busy=false}
+
+function fly(from,to,ch,src){return new Promise(res=>{
+ if(RM||!from){fill(to,ch,false);return res()}
+ const a=from.getBoundingClientRect(),b=to.getBoundingClientRect(),f=document.createElement('div');
+ f.className='fly';f.innerHTML='<span></span>';const sp=f.firstChild;sp.textContent=src||ch;
+ /* mid-flight, the answer's letter flips into the code-word letter */
+ if(src&&src!==ch)setTimeout(()=>{sp.classList.add('flip');setTimeout(()=>{sp.textContent=ch},210)},230);
+ Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',fontSize:getComputedStyle(from).fontSize});
+ document.body.appendChild(f);f.getBoundingClientRect();
+ Object.assign(f.style,{transform:`translate(${b.left-a.left}px,${b.top-a.top}px)`,width:b.width+'px',height:b.height+'px',fontSize:getComputedStyle(to).fontSize,borderRadius:'10px'});
+ setTimeout(()=>{f.remove();fill(to,ch,true);res()},720)})}
+
+function lose(ci,txt){const st=S.c[ci],nx=ORDER[ci].find(x=>!st.r.includes(x));
+ st.lost++;if(nx!=null)st.r.push(nx);
+ if(st.lost>=MAXH){st.done=true;st.out=true;solve(ci,false);return}
+ save();
+ $('ans').innerHTML=tilesHTML(ci,false);
+ const t=$('ans').querySelector(`[data-i="${nx}"]`);if(t)t.classList.add('flip');
+ drawHearts(ci);drawTries(ci);say(txt);shake($('card'));
+ try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+
+function submit(){if(busy)return;const ci=S.cur,c=C[ci],st=S.c[ci],inp=$('guess');if(st.done)return;
+ const g=inp.value.trim(),f=flat(g);
+ if(!f){shake(inp);return}
+ if(st.g.some(x=>flat(x.t)===f)){say('Already tried that one.');shake(inp);return}
+ const j=judge(c,g);
+ if(j==='yes'||j==='typo'){st.done=true;solve(ci,j==='typo');return}
+ st.g.push({t:g,p:j==='part'?1:0});inp.value='';
+ lose(ci,j==='part'?'One word is right. Keep going, and here is a letter.':'Not quite. Here is a letter.')}
+
+/* ---------- final view ---------- */
+const grade=st=>st.out?'g1':st.lost===0?'g4':st.lost<=2?'g3':'g2';
+const EMO={g4:'🟩',g3:'🟨',g2:'🟧',g1:'🟥'};
+const res=st=>st.out?'Code blue':st.lost===0?'First try':`${st.lost} heart${st.lost>1?'s':''} used`;
+function shareText(){const n=S.c.filter(x=>!x.out).length;return `STEP 0.5 🩺 ${n}/${C.length}\n${S.c.map(st=>EMO[grade(st)]).join('')}\nFinal diagnosis: ur my fav, b eybl ade, ${C.find(c=>c.bonus).a.split(' ')[0]} ♥`}
+function finalView(anim){const n=S.c.filter(x=>!x.out).length;
+ $('board').classList.add('big');
+ $('play').innerHTML=`<article class="card">
+  <h2 class="dx">Case closed</h2>
+  <p class="sub">${n} of ${C.length} solved. Prognosis: excellent.</p>
+  <ol class="sum">${C.map((c,i)=>`<li><i class="sq ${grade(S.c[i])}"></i><span>${c.a}</span><em>${res(S.c[i])}</em></li>`).join('')}</ol>
+  <button class="go wide" id="cp" type="button">Copy results</button>
+  <p class="msg" id="msg" aria-live="polite"></p>
+  <textarea id="stxt" readonly hidden aria-label="Results to copy"></textarea>
+  <div class="again"><button class="link" id="ag" type="button">Play again</button></div>
+  <div class="confirm" id="cf" hidden><p>This clears all seven cases on this phone.</p><div><button class="link" id="cn" type="button">Keep it</button><button class="go" id="cy" type="button">Start over</button></div></div>
+ </article>`;
+ if(anim){document.querySelectorAll('.brow').forEach((r,ri)=>r.querySelectorAll('.slot').forEach((s,i)=>{s.style.animationDelay=i*70+ri*250+'ms';s.classList.remove('pop','flip');void s.offsetWidth;s.classList.add('pop')}));confetti()}}
+function confetti(){if(RM)return;for(let i=0;i<36;i++){const h=document.createElement('div');h.className='conf';h.innerHTML=HEART;
+ h.style.left=Math.random()*96+'vw';h.style.animationDuration=2.6+Math.random()*2.2+'s';h.style.animationDelay=Math.random()*.9+'s';
+ h.style.setProperty('--s',(.55+Math.random()*.9).toFixed(2));h.style.setProperty('--x',Math.round(Math.random()*90-45)+'px');h.style.setProperty('--r',Math.round(Math.random()*80-40)+'deg');
+ if(i%3===0)h.style.setProperty('--c','var(--blush)');
+ document.body.appendChild(h);setTimeout(()=>h.remove(),6000)}}
+
+/* ---------- render + events ---------- */
+function render(){const all=S.c.every(x=>x.done);
+ paintBoard();
+ $('intro').hidden=S.go;$('play').hidden=!S.go;
+ if(!all||!S.go)$('board').classList.remove('big');
+ if(S.go){if(all){finalView(!S.fin);S.fin=true;save()}else{S.c[S.cur].done?solvedView(S.cur,false):caseView(S.cur);if(C[S.cur].bonus&&!S.code)codeSwitch()}}
+ drawDots()}
+
+$('start').addEventListener('click',()=>{S.go=true;S.cur=S.c.findIndex(x=>!x.done);if(S.cur<0)S.cur=0;save();render();window.scrollTo({top:0})});
+$('play').addEventListener('submit',e=>{e.preventDefault();submit()});
+$('play').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||busy)return;
+ if(b.id==='rv'){const st=S.c[S.cur];if(!st.done)lose(S.cur,MAXH-st.lost>1?'Letter revealed for one heart.':'Last heart.')}
+ else if(b.id==='hb'){const h=$('hint');h.hidden=!h.hidden}
+ else if(b.id==='next'){const nx=nextIdx();if(nx>=0)S.cur=nx;save();render();window.scrollTo({top:0})}
+ else if(b.id==='cp'){const txt=shareText();
+  try{await navigator.clipboard.writeText(txt);say('Copied. Paste it into your texts.')}
+  catch(err){const t=$('stxt');t.value=txt;t.hidden=false;t.focus();t.select();say('Press and hold the text below to copy it.')}}
+ else if(b.id==='ag'){$('cf').hidden=false}
+ else if(b.id==='cn'){$('cf').hidden=true}
+ else if(b.id==='cy'){S=fresh();S.go=true;save();render();window.scrollTo({top:0})}});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(sizeAns,80)});
+
+buildRow('ra',ROW_A,'a');buildRow('rb',ROW_B,'b');buildRow('rc',ROW_C,'c');
+const start=d=>{S=valid(d)||load()||fresh();render()};
+const H=window.claude&&window.claude.hot;
+if(H&&H.snapshot)H.snapshot(()=>S);
+if(H&&H.ready)H.ready(start);else start((H&&H.data)||{});
+}
+</script>
+</body>
+</html>
