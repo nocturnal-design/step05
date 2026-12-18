@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>STEP 0.5</title>
-<meta name="claude:search" content="A daily medical diagnosis puzzle in the style of clue-by-clue diagnosis games. Each case starts with one clue and every wrong guess or skip reveals another, with six guesses per case; solved answers drop letters into a hidden three-line message. A new case unlocks each midnight, and a test mode plays every case back to back. Clean white case-file look with rose letter tiles.">
+<meta name="claude:search" content="A daily medical diagnosis puzzle in the style of clue-by-clue diagnosis games. Each case starts with one clue and every wrong guess or skip reveals another, with six guesses per case; solved answers drop letters into a hidden three-line message. Progress saves as you go, and a test mode keeps a separate save with a reset. Clean white case-file look with rose letter tiles.">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .dots li.done{background:var(--rose);box-shadow:none}
 .dots li.now{box-shadow:inset 0 0 0 2px var(--ink)}
 </style>
-<div class="testbar" id="tb" hidden><div class="wrap"><span>Test run: all 8 cases unlocked</span><button class="link" id="rs" type="button">Reset</button></div></div>
+<div class="testbar" id="tb" hidden><div class="wrap"><span>Test run: saved separately from hers</span><button class="link" id="rs" type="button">Reset</button></div></div>
 <header class="wrap top">
   <div class="brand">STEP 0.5</div>
   <ol class="dots" id="dots" aria-label="Case progress"></ol>
@@ -81,13 +81,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rules b{font-size:24px;font-weight:800;color:var(--rose);line-height:1}
 </style>
 <section class="wrap intro" id="intro">
-  <h1>A case a day for a week.</h1>
+  <h1>Eight cases. One hidden diagnosis.</h1>
   <p class="lede">Each case starts with one clue. Every wrong guess or skip reveals another, and every diagnosis drops letters into the board above.</p>
   <ul class="rules">
     <li><b>8</b><span>diagnoses in all.</span></li>
     <li><b>6</b><span>guesses per case. Run out and the answer is shown, but its letters still count.</span></li>
-    <li class="her"><b>12am</b><span>A new case unlocks every midnight, and day 7 has two. Progress saves on this phone.</span></li>
-    <li class="tst" hidden><b>Test</b><span>Every case is unlocked so you can play all eight back to back.</span></li>
+    <li class="her"><b>Save</b><span>Progress saves on this phone, so you can stop anytime and pick up where you left off.</span></li>
+    <li class="tst" hidden><b>Test</b><span>This run saves separately from hers. Reset at the top starts it over.</span></li>
   </ul>
   <button class="go rose wide" id="start" type="button">Start</button>
 </section>
@@ -182,7 +182,6 @@ const C=[
   ok:['sabreen'],to:[1,2,3,4,5,6,7].map(i=>[i,'c'+i])}
 ];
 C.forEach(c=>{if(!c.to)c.to=[[c.k[0],'b'+c.n],[c.k[1],'a'+c.n]]});
-const DAY=[0,1,2,3,4,5,6,6];          /* day each case unlocks: day 7 has the last two */
 const CODE='BEYBLADE', MAXG=6;          /* row 2 flips from I LOVE YOU to this when the last case opens */
 const ROW_A=[2,2,3], ROW_B=[1,4,3], ROW_C=[7];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -214,20 +213,14 @@ function judge(c,g){
 let TEST=false,MODE='her',KEY='step05-v2',S,busy=false;
 function setMode(){TEST=location.hash==='#test';MODE=TEST?'test':'her';KEY=TEST?'step05-test-v2':'step05-v2';
  $('tb').hidden=!TEST;document.querySelectorAll('.her').forEach(e=>e.hidden=TEST);document.querySelectorAll('.tst').forEach(e=>e.hidden=!TEST);
- $('start').textContent=TEST?'Start test run':'Start day 1'}
+ $('start').textContent=TEST?'Start test run':'Start'}
 const fresh=()=>({v:2,go:false,fin:false,code:false,d0:null,cur:0,c:C.map(()=>({g:[],done:false,out:false}))});
 const valid=d=>d&&d.v===2&&Array.isArray(d.c)&&d.c.length===C.length?d:null;
 function load(){try{return valid(JSON.parse(localStorage.getItem(KEY)))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-const atMidnight=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
-const dayNow=()=>S.d0?Math.round((atMidnight(ymd(new Date()))-atMidnight(S.d0))/864e5):0;
-const unlocked=i=>TEST||DAY[i]<=dayNow();
-const toMidnight=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n};
-const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const nextIdx=()=>S.c.findIndex(x=>!x.done);
-/* show the next open case, or the last solved one (with its countdown) if the next is still locked */
-function settle(){if(!S.go)return;const nx=nextIdx();if(nx<0)return;S.cur=unlocked(nx)?nx:Math.max(0,nx-1)}
+/* pick up at the first unsolved case */
+function settle(){if(!S.go)return;const nx=nextIdx();if(nx>=0)S.cur=nx}
 
 /* ---------- clue and guess helpers ---------- */
 const wrongs=ci=>S.c[ci].g.length;
@@ -259,7 +252,7 @@ function cluesHTML(ci,all,nw){const c=C[ci],n=all?c.cl.length:cluesShown(ci),lef
 function attHTML(ci){const g=S.c[ci].g;return Array.from({length:MAXG},(_,i)=>`<i class="${g[i]?(g[i].s?'s':g[i].p?'p':'x'):''}"></i>`).join('')+`<span>Guess ${Math.min(g.length+1,MAXG)} of ${MAXG}</span>`}
 const triesHTML=ci=>S.c[ci].g.slice().reverse().map(x=>x.s?'<li>Skipped</li>':x.p?`<li class="part">${esc(x.t)}: one word right</li>`:`<li class="x"><s>${esc(x.t)}</s></li>`).join('');
 const skipLabel=ci=>cluesShown(ci)<C[ci].cl.length?'Skip to next clue':'Reveal a letter';
-const meta=ci=>`<div class="meta"><span class="tag">${C[ci].tag}</span><span>Case ${ci+1} of ${C.length}${TEST?'':` · Day ${DAY[ci]+1}`}</span></div>`;
+const meta=ci=>`<div class="meta"><span class="tag">${C[ci].tag}</span><span>Case ${ci+1} of ${C.length}</span></div>`;
 function say(t){const m=$('msg');if(m)m.textContent=t}
 function shake(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 
@@ -304,9 +297,7 @@ function doneText(ci,typo){const st=S.c[ci],c=C[ci];
  const ls=slotFor(ci).map(x=>x[1]),list=ls.slice(0,-1).join(', ')+' and '+ls[ls.length-1],num=ls.length===2?'Two':'Three';
  return st.out?`The answer was ${c.a}. Its letters still count: ${list}.`:`${typo?'Close enough. ':''}${num} letters recovered: ${list}.`}
 function afterHTML(ci){const nx=nextIdx();
- if(nx<0)return '<button class="go rose wide" id="next" type="button">See the final diagnosis</button>';
- if(unlocked(nx))return `<button class="go rose wide" id="next" type="button">${!TEST&&DAY[nx]===DAY[ci]?'One more case today':'Next case'}</button>`;
- return `<div class="wait"><p>Day ${DAY[ci]+1} done. The next case unlocks at midnight.</p><p class="cd" id="cd">${fmt(toMidnight())}</p><button class="link" id="cpd" type="button">Copy today's result</button><textarea id="stxt" readonly hidden aria-label="Result to copy"></textarea><p class="msg" id="cmsg" aria-live="polite"></p></div>`}
+ return `<button class="go rose wide" id="next" type="button">${nx<0?'See the final diagnosis':'Next case'}</button>`}
 function solvedView(ci,anim){const c=C[ci];
  $('play').innerHTML=`<article class="case" id="card">${meta(ci)}
   <p class="verdict">${verdict(ci)}</p>
@@ -345,8 +336,7 @@ function fly(from,to,ch){return new Promise(res=>{
  setTimeout(()=>{f.remove();fill(to,ch,true);res()},720)})}
 
 /* ---------- final view ---------- */
-function shareText(day){
- if(day!=null)return `STEP 0.5 · Day ${day+1} 🩺\n`+C.map((c,i)=>i).filter(i=>DAY[i]===day&&S.c[i].done).map(squares).join('\n');
+function shareText(){
  const n=S.c.filter(x=>!x.out).length;
  return `STEP 0.5 🩺 ${n}/${C.length}\n${C.map((c,i)=>squares(i)).join('\n')}\nFinal diagnosis: ur my fav, b eybl ade, ${C[C.length-1].a.split(' ')[0]} ♥`}
 function finalView(anim){const n=S.c.filter(x=>!x.out).length;
@@ -378,17 +368,14 @@ function render(){const all=S.c.every(x=>x.done);
   else{const st=S.c[S.cur];st.done?solvedView(S.cur,false):caseView(S.cur);if(C[S.cur].bonus&&!st.done&&!S.code)codeSwitch()}}
  drawDots()}
 
-$('start').addEventListener('click',()=>{S.go=true;if(!S.d0)S.d0=ymd(new Date());settle();save();render();window.scrollTo({top:0})});
+$('start').addEventListener('click',()=>{S.go=true;settle();save();render();window.scrollTo({top:0})});
 $('rs').addEventListener('click',()=>{if(busy)return;S=fresh();save();render();window.scrollTo({top:0})});
 $('play').addEventListener('submit',e=>{e.preventDefault();submit()});
 $('play').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;
  if(b.id==='sk'){const ci=S.cur;if(!S.c[ci].done)miss(ci,{t:'',s:1},'')}
  else if(b.id==='next'){const nx=nextIdx();if(nx>=0)S.cur=nx;save();render();window.scrollTo({top:0})}
- else if(b.id==='cp')copy(shareText());
- else if(b.id==='cpd')copy(shareText(DAY[S.cur]))});
+ else if(b.id==='cp')copy(shareText())});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(sizeAns,80)});
-/* countdown: tick every second; when midnight passes, open the new case */
-setInterval(()=>{const el=$('cd');if(!el||busy)return;const nx=nextIdx();if(nx>=0&&unlocked(nx)){settle();render();return}el.textContent=fmt(toMidnight())},1000);
 
 buildRow('ra',ROW_A,'a');buildRow('rb',ROW_B,'b');buildRow('rc',ROW_C,'c');
 const H=window.claude&&window.claude.hot;
